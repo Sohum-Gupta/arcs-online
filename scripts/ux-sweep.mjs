@@ -15,6 +15,7 @@ import { gunzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { viewFor } from "../game/engine.js";
+import { planMovement } from "../server/history.js";
 import { initClock, clockView, addNotice } from "../server/clock.js";
 const base = process.env.TEST_URL ?? "http://localhost:5173",
   out = "work/ux-sweep",
@@ -56,6 +57,16 @@ const LAYERS = {
   // The system nearest the middle of the map, so the click is never under
   // the Court column or off the zoomed map.
   system: async (page) => {
+    // A battle glides the camera in first; pick a system once it is still.
+    await page.evaluate(async () => {
+      const box = () =>
+        document.querySelector(".physical-board")?.getAttribute("viewBox");
+      for (let last, still = 0, n = 0; still < 4 && n < 40; n++) {
+        still = box() === last ? still + 1 : 0;
+        last = box();
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    });
     const id = await page.evaluate(() => {
       const map = document
         .querySelector(".physical-board")
@@ -122,7 +133,15 @@ await page.addInitScript((id) => {
   };
 }, id);
 await page.route(`**/api/rooms/${id}**`, (route) =>
-  route.fulfill({ json: projection() }),
+  route.fulfill({
+    json: route.request().url().endsWith("/movement-preview")
+      ? planMovement(
+          room.game,
+          current.me,
+          route.request().postDataJSON().movementRoute,
+        ).preview
+      : projection(),
+  }),
 );
 // Mechanical checks, run inside the page.
 const inspect = () =>
@@ -173,6 +192,20 @@ const inspect = () =>
         cs.webkitLineClamp === "none"
       )
         issues.push(`clipped lines "${text}" (${el.className})`);
+    }
+    // The strip of played cards has a fixed height and clips silently.
+    const strip = document.querySelector(".round-story");
+    if (strip && vw > 1000 && visible(strip)) {
+      const box = strip.getBoundingClientRect();
+      for (const el of strip.querySelectorAll("strong, small, span, button")) {
+        const r = el.getBoundingClientRect();
+        if (
+          visible(el) &&
+          el.textContent.trim() &&
+          (r.top < box.top - 1 || r.bottom > box.bottom + 1)
+        )
+          issues.push(`cut off in the card strip: "${label(el)}"`);
+      }
     }
     // Interactive elements outside the window or on top of each other. Map
     // shapes and piece sprites overlap by design; resize strips sit on the
@@ -250,7 +283,7 @@ const inspect = () =>
         if (x > 6 && y > 6 && onTop(a) && onTop(b))
           issues.push(`overlap: "${label(a.el)}" over "${label(b.el)}"`);
       }
-    const live = document.querySelector(".command-live"),
+    const live = document.querySelector(".command-live, .slingshot-planner"),
       liveBox = live?.getBoundingClientRect();
     return {
       issues: [...new Set(issues)],
@@ -305,7 +338,7 @@ const open = async (kind, seat, size) => {
   await page.goto(`${base}/table/${id}`);
   await page.locator(".app").waitFor();
   await page
-    .locator(".command-live")
+    .locator(".command-live, .slingshot-planner")
     .waitFor({ timeout: 5000 })
     .catch(() => {});
   // Cards below the fold are `loading="lazy"` and may never start on a tall

@@ -138,12 +138,13 @@ try {
     await page.locator(`[data-piece="${piece}"]`).getAttribute("aria-pressed"),
     "true",
   );
-  await page.locator(`[data-piece="${piece}"]`).click();
+  // A selected ship glides in place, so skip the wait for it to stand still.
+  await page.locator(`[data-piece="${piece}"]`).click({ force: true });
   assert.equal(
     await page.locator(`[data-piece="${piece}"]`).getAttribute("aria-pressed"),
     "false",
   );
-  await page.locator(`[data-piece="${piece}"]`).click();
+  await page.locator(`[data-piece="${piece}"]`).click({ force: true });
   const destination = viewFor(r.game, 0).interaction.destinations[0];
   await page.locator(`[data-system="${destination}"]`).hover();
   await page.screenshot({
@@ -151,17 +152,28 @@ try {
     fullPage: true,
   });
   await page.locator(`[data-system="${destination}"]`).click();
-  await page.waitForFunction(() => !!document.querySelector(".flying-ship"));
+  await page.waitForFunction(() => !!document.querySelector(".fleet-flight"));
   assert.equal(r.game.pieces.find((p) => p.id === piece).system, destination);
   await page.getByRole("button", { name: "↶ Undo", exact: true }).click();
   assert.equal(r.game.pieces.find((p) => p.id === piece).system, origin);
   await page
     .getByRole("heading", { name: "Choose ships to move", exact: true })
     .waitFor();
-  await page.waitForFunction(() => !document.querySelector(".flying-ship"));
+  await page.waitForFunction(() => !document.querySelector(".fleet-flight"));
   await page
     .locator(`[data-system="${origin}"] [data-piece="${piece}"].draggable-ship`)
     .waitFor();
+  // The camera follows a move and returns to the whole map after an undo;
+  // drag once it has come to rest.
+  await page.evaluate(async () => {
+    const box = () =>
+      document.querySelector(".physical-board").getAttribute("viewBox");
+    for (let last, still = 0, n = 0; still < 4 && n < 60; n++) {
+      still = box() === last ? still + 1 : 0;
+      last = box();
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  });
   const from = await page.locator(`[data-piece="${piece}"]`).boundingBox(),
     to = await page
       .locator(`[data-system="${destination}"] .system-target`)
@@ -263,14 +275,14 @@ try {
   r.game.revision++;
   await page.reload();
   let target = decision(r.game, 0).choices.find((c) => c.piece === enemy.id);
-  await page.locator(`[data-piece="${enemy.id}"]`).click();
+  await page.locator(`[data-piece="${enemy.id}"]`).click({ force: true });
   await page.locator(".effect-damage").waitFor({ state: "attached" });
   await page.screenshot({
     path: "work/battle-impact-preview.png",
     fullPage: true,
   });
   target = decision(r.game, 0).choices.find((c) => c.piece === enemy.id);
-  await page.locator(`[data-piece="${enemy.id}"]`).click();
+  await page.locator(`[data-piece="${enemy.id}"]`).click({ force: true });
   await page.locator(".effect-destroy").waitFor({ state: "attached" });
   assert.equal(
     r.game.pieces.some((p) => p.id === enemy.id),

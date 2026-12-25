@@ -39,22 +39,35 @@ await page.addInitScript((id) => {
   localStorage.setItem(`arcs-seat-${id}`, "fixture");
   // Count chimes instead of making sound.
   window.__chimes = 0;
+  const param = () => ({
+      setValueAtTime(value) {
+        if (value === 523) window.__chimes++; // first note of the turn cue
+      },
+      exponentialRampToValueAtTime() {},
+      setTargetAtTime() {},
+    }),
+    node = () => ({
+      frequency: param(),
+      gain: param(),
+      Q: {},
+      threshold: {},
+      ratio: {},
+      connect() {},
+      disconnect() {},
+      start() {},
+      stop() {},
+    });
   window.AudioContext = class {
-    constructor() {
-      window.__chimes++;
-      this.currentTime = 0;
-      this.destination = {};
-    }
-    createOscillator() {
-      return { connect() {}, frequency: {}, start() {}, stop() {} };
-    }
-    createGain() {
-      return {
-        connect() {},
-        gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
-      };
-    }
-    close() {}
+    state = "running";
+    currentTime = 0;
+    sampleRate = 8;
+    destination = {};
+    createGain = node;
+    createOscillator = node;
+    createBufferSource = node;
+    createBiquadFilter = node;
+    createDynamicsCompressor = node;
+    createBuffer = () => ({ getChannelData: () => [] });
   };
   window.WebSocket = class {
     constructor() {
@@ -309,7 +322,7 @@ try {
       page
         .locator(".court-slot")
         .nth(room.game.court.findIndex((c) => c.id === secure.card))
-        .locator(".court-card")
+        .locator(".court-action")
         .click(),
     title: /^[\s\S]*Secure /,
     confirm: "Confirm & secure",
@@ -354,7 +367,7 @@ try {
       page
         .locator(".court-slot")
         .nth(room.game.court.findIndex((c) => c.id === ransack.card))
-        .locator(".court-card")
+        .locator(".court-action")
         .click(),
     title: /^[\s\S]*Ransack /,
     confirm: "Confirm & ransack",
@@ -392,6 +405,13 @@ try {
       decision(room.game, p).choices.find((c) => c.op === "moveFrom"),
     );
   await page.locator(`[data-system="${origin.system}"]`).click();
+  // A fleet that can slingshot opens the route planner first.
+  await page
+    .getByRole("button", { name: "← Back" })
+    .or(page.getByRole("button", { name: "Individual steps" }))
+    .waitFor();
+  if (await page.locator(".slingshot-planner").count())
+    await page.getByRole("button", { name: "Individual steps" }).click();
   await page.getByRole("button", { name: "← Back" }).click();
   await expect.poll(() => writes).toBe(3);
   assert.equal(await region.count(), 0);
@@ -402,7 +422,7 @@ try {
   await page
     .getByRole("button", { name: "Table settings", exact: true })
     .click();
-  const chimeToggle = page.getByRole("button", { name: /Your-turn chime/ });
+  const chimeToggle = page.getByRole("button", { name: /Game sound:/ });
   assert.match(await chimeToggle.innerText(), /on/);
   assert.equal(await chimeToggle.getAttribute("aria-pressed"), "true");
   await chimeToggle.click();
@@ -422,6 +442,10 @@ try {
   const unfocus = () =>
     page.evaluate(() => {
       document.hasFocus = () => false;
+      // Another tab is in front: the chime must still sound.
+      Object.defineProperty(document, "hidden", { get: () => true });
+      // Browsers allow sound only after the player has touched the page.
+      document.dispatchEvent(new Event("keydown"));
     });
   // Muted: the actor changes to you, nothing chimes, the title still flashes.
   await page.reload();

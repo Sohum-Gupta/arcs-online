@@ -28,19 +28,53 @@
   .app .round-label > .eyebrow {
     display: none;
   }
-  .app .round-label .lead-rule {
-    font-size: 10px;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .app .round-label {
     justify-content: center;
     gap: 1px;
   }
   .app .round-label > strong {
     font-size: 17px;
+  }
+  /* Everything about the lead and its declaration fits the 80px strip. */
+  .app .round-label .lead-rule {
+    line-height: 1.1;
+  }
+  /* With two declarations there is no line left; the lead's tooltip says it. */
+  .app .round-label .declaration-note + .declaration-note ~ .lead-rule {
+    display: none;
+  }
+  .app .round-label .round-declaration-marker .physical-ambition-marker {
+    width: 17px;
+    height: 19px;
+    font-size: 10px;
+  }
+  .app .round-label .round-declaration-marker .shared-ambition-icon {
+    height: 18px;
+  }
+  .app .round-seat > div {
+    gap: 2px;
+    line-height: 1.2;
+  }
+  .app .round-seat .view-play-area {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .app .round-seat .lead-declaration .shared-ambition-icon {
+    height: 15px;
+  }
+  .app .round-seat > div:has(> .lead-declaration) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: center;
+  }
+  .app .round-seat > div:has(> .lead-declaration) > :not(span) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .app .round-seat > div > .lead-declaration {
+    white-space: nowrap;
   }
   .app .round-seat .round-card,
   .app .round-card {

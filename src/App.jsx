@@ -601,7 +601,13 @@ export default function App() {
     }
   }
   function togglePiece(id) {
-    if (busy || room.clock?.blocked || game.decision?.actor !== game.me) return;
+    if (
+      busy ||
+      room.seatAI?.[room.me]?.enabled ||
+      room.clock?.blocked ||
+      game.decision?.actor !== game.me
+    )
+      return;
     const f = game.decision?.form;
     if (f?.kind !== "pieces" || !f.options.some((o) => o.id === id)) return;
     setSelectedPieces((values) => {
@@ -1934,7 +1940,7 @@ export default function App() {
                   </p>
                 )}
                 <div className="panel-heading">
-                  COMMANDERS <span>{game.players.length} / 4</span>
+                  COMMANDERS <span>{game.players.length}</span>
                 </div>
                 {game.players.map((p, i) => (
                   <div

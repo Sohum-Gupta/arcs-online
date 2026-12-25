@@ -6,17 +6,29 @@ The repository includes the card images, board and piece artwork, fonts, and car
 
 This is an independent, unofficial implementation. The official rules remain the authority. The Blighted Reach campaign is outside scope.
 
-## Quick start
+## Download and play
 
-Requires **Node.js 24** and npm. No external AI service or API key is required.
+1. Install [Node.js 24](https://nodejs.org/) or newer.
+2. Get the game: run the commands below, or choose **Code → Download ZIP** on GitHub, unpack it, open a terminal in that folder and start from `npm ci`.
 
 ```sh
+git clone https://github.com/Sohum-Gupta/arcs-online.git
+cd arcs-online
 npm ci
 npm run build
 npm start
 ```
 
-Open `http://localhost:3001`. Saved games are written to `var/` by default. For development, run `PORT=4317 npm start` and `npm run dev` in separate terminals; Vite serves `http://localhost:5173` and proxies the game API to port 4317.
+3. Open `http://localhost:3001`. Keep the terminal open while you play; Ctrl+C stops the server. Next time only `npm start` is needed.
+
+No external AI service or API key is required. Saved games are written to `var/` by default.
+
+**Playing with friends.** Invitation links use the address in your own browser, so open the game at an address your friends can reach before you create the table:
+
+- **Same Wi-Fi:** open `http://<your computer's network address>:3001`, for example `http://192.168.1.20:3001`.
+- **Over the internet:** put the server on a host ([Hosting](#hosting)), or run a temporary tunnel such as [`cloudflared tunnel --url http://localhost:3001`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) and open the address it prints.
+
+For development, run `PORT=4317 npm start` and `npm run dev` in separate terminals; Vite serves `http://localhost:5173` and proxies the game API to port 4317.
 
 Create a table, share its invitation link, and join from separate browsers. Seat credentials are stored in the joining browser. Keep invitation links and browser storage private. Practice opponents and timeout resolution use a local heuristic policy; they are not expert players.
 
@@ -52,6 +64,8 @@ npm start
 Stop the previous local server before restarting. Existing saved tables and turn timers are upgraded automatically. Before the first upgrade, the server keeps a SQLite snapshot at `DATA_DIR/backups/before-save-v1.sqlite` (locally, `var/backups/before-save-v1.sqlite`). Keep that backup private. Cards, artwork, and reference data are bundled and work locally without contacting a publisher server. Your own games are saved locally; private games and credentials from other installations are never included in this repository.
 
 `npm run verify:assets` checks every bundled asset against its recorded checksum and confirms all 115 card images are present. This check also runs before tests, builds, and the development server.
+
+This copy also has the fixes from a second review; see [December 2026](CHANGES.md#december-2026-second-review).
 
 For a plain-language overview of the October 2026 review and the eighteen milestones built from it, see [CHANGES.md](CHANGES.md).
 
@@ -93,6 +107,8 @@ Keep **one replica**: SQLite storage and the live WebSocket registry run in one 
 - `scripts/`: asset verification, browser checks and simulations.
 
 ## Credits and rules
+
+This repository is a fork of [farazmsiddiqi/arcs-online](https://github.com/farazmsiddiqi/arcs-online), where the game was created.
 
 Arcs was designed by Cole Wehrle and illustrated by Kyle Ferrin. Arcs names and publisher materials belong to their respective owners. This is an unofficial fan implementation, not an endorsed release.
 

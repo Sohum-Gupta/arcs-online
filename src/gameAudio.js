@@ -108,7 +108,8 @@ export function playCue(kind, { reverse = false } = {}) {
     !readSound() ||
     !context ||
     context.state !== "running" ||
-    document.hidden
+    // "Your turn" matters most when the player is looking at another tab.
+    (document.hidden && kind !== "turn")
   )
     return;
   if (voices.size > 32) return;

@@ -56,6 +56,9 @@ try {
       const page = pages[state.game.decision.actor],
         rev = state.game.revision;
       await page.locator(".draft-pick").first().click();
+      await page
+        .getByRole("button", { name: /Confirm (pick & pass|& finish draft)/ })
+        .click();
       await page.waitForFunction(async (revision) => {
         const id = location.pathname.split("/").at(-1),
           key = localStorage.getItem(`arcs-seat-${id}`);

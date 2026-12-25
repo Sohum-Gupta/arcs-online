@@ -1926,7 +1926,7 @@ h2 {
     min-height: 46px;
   }
   .expanded-board {
-    inset: 5px;
+    inset: 0;
     padding: 0 10px;
   }
   .hand-label {

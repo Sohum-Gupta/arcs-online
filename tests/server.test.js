@@ -7,6 +7,7 @@ import path from "node:path";
 import net from "node:net";
 import { WebSocket } from "ws";
 import { DatabaseSync } from "node:sqlite";
+import { SETUPS } from "../game/data.js";
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 // A real server process on a free port with its own data directory. `start`
 // and `stop` can be repeated to restart it on the same data.
@@ -914,4 +915,29 @@ test("player substitute controls: HTTP permissions and restart persistence witho
   );
   assert.equal(disabled.status, 200);
   assert.equal(disabled.data.seatAI[seat].enabled, false);
+});
+
+test("a malformed or oversized socket message closes that socket, not the server", async (t) => {
+  const { port, start, req } = await launch(t);
+  await start();
+  for (const message of ["x".repeat(4096), "not json", "null", "[]"]) {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/socket`);
+    ws.on("error", () => {});
+    await new Promise((r) => ws.once("open", r));
+    ws.send(message);
+    await new Promise((r) => ws.once("close", r));
+    assert.equal((await req("/api/health")).status, 200);
+  }
+});
+test("a table with an unusable setup card is refused before anyone can join it", async (t) => {
+  const { start, req } = await launch(t);
+  await start();
+  const create = (options, players = 3) =>
+    req("/api/rooms", "POST", { name: "Host", players, options });
+  const own = Object.keys(SETUPS).find((k) => SETUPS[k].players === 3),
+    other = Object.keys(SETUPS).find((k) => SETUPS[k].players === 4);
+  for (const setupId of [other, "nope", "constructor", 7, null])
+    assert.equal((await create({ setupId })).status, 400, String(setupId));
+  assert.equal((await create({ setupId: own })).status, 201);
+  assert.equal((await create(null)).status, 201);
 });

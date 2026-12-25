@@ -175,6 +175,33 @@ export default function Board({
           ...(mine ? (game.interaction?.destinations ?? []) : []),
         ],
   );
+  // Everything this decision can use on the map, the chosen fleet included.
+  const needed = mine
+    ? JSON.stringify([
+        ...new Set([
+          ...targetSystems,
+          ...(game.interaction?.origin ? [game.interaction.origin] : []),
+          ...game.pieces
+            .filter((p) => selectable.has(p.id))
+            .map((p) => p.system),
+        ]),
+      ])
+    : "[]";
+  const undone = !!game.log?.at(-1)?.history;
+  useEffect(() => {
+    // Jumping to another replay position shows the table as a whole.
+    if (game._replay?.animate === false) {
+      camera.keepInView(game.clusters.map((c) => `${c}-gate`));
+      return;
+    }
+    if (needed === "[]" || game.battleContext) return;
+    // Let the camera finish showing the last action first; an undo shows none.
+    const timer = setTimeout(
+      () => camera.keepInView(JSON.parse(needed)),
+      undone ? 0 : 2000,
+    );
+    return () => clearTimeout(timer);
+  }, [game.revision, game._replay?.sequence, needed]);
   const movementEvent = game.log?.filter((l) => l.movement).at(-1);
   const movement =
     movementEvent && movementEvent.id === game.log?.at(-1)?.id

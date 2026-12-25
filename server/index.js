@@ -15,6 +15,7 @@ import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createGame, viewFor, RuleError } from "../game/engine.js";
+import { SETUPS } from "../game/data.js";
 import { autoInput } from "../game/autoplay.js";
 import { migrateRoom, backupLegacyRooms } from "./migrate.js";
 import { resolveTimeout } from "./timeout.js";
@@ -282,7 +283,8 @@ app.get("/api/health", (req, res) =>
   res.json({ ok: true, version: "0.1.0", storage: "sqlite" }),
 );
 app.post("/api/rooms", (req, res) => {
-  const { name, players = 4, options = {}, practice = false } = req.body;
+  const { name, players = 4, practice = false } = req.body,
+    options = req.body.options ?? {};
   if (
     typeof name !== "string" ||
     !name.trim() ||
@@ -292,6 +294,15 @@ app.post("/api/rooms", (req, res) => {
     return res
       .status(400)
       .json({ error: "Enter your name and choose 2–4 players." });
+  // Checked here so a table that can never start is not created.
+  if (
+    options.setupId !== undefined &&
+    (!Object.hasOwn(SETUPS, options.setupId) ||
+      SETUPS[options.setupId].players !== players)
+  )
+    return res
+      .status(400)
+      .json({ error: "Choose a setup card for this number of players." });
   const id = randomBytes(4).toString("hex").toUpperCase(),
     invite = token(),
     key = token();
@@ -547,6 +558,9 @@ const server = app.listen(Number(process.env.PORT ?? 3001), "0.0.0.0", () =>
 );
 const wss = new WebSocketServer({ server, path: "/socket", maxPayload: 2048 });
 wss.on("connection", (ws) => {
+  // A malformed or oversized frame raises "error"; unhandled, it would stop the
+  // whole server. The socket closes itself afterwards.
+  ws.on("error", () => ws.terminate());
   ws.isAlive = true;
   ws.on("pong", () => (ws.isAlive = true));
   let registered = false;
@@ -608,7 +622,9 @@ const timeoutTimer = setInterval(() => {
     const row = load(id);
     try {
       const actor = row.room.game?.pending[0]?.p ?? row.room.game?.current;
-      if (row.room.seatAI?.[actor]?.enabled) continue;
+      const seatAI = row.room.seatAI?.[actor];
+      // A substitute that has stopped cannot finish an expired turn; the timer does.
+      if (seatAI?.enabled && seatAI.status !== "error") continue;
       const result = resolveTimeout(row.room);
       if (!result) continue;
       persistAction(row, result.actor, result.input);

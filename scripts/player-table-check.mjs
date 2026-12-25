@@ -91,7 +91,7 @@ try {
   );
   await page
     .getByRole("button", {
-      name: "Inspect your Shipping Interest",
+      name: `Inspect ${room.game.players[p].name}’s Shipping Interest`,
       exact: true,
     })
     .click();

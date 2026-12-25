@@ -3,6 +3,7 @@ import { chromium, expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { viewFor } from "../game/engine.js";
+import { planMovement } from "../server/history.js";
 const base = process.env.TEST_URL ?? "http://localhost:5173";
 const fixtures = JSON.parse(
   gunzipSync(
@@ -19,7 +20,7 @@ const fixtures = JSON.parse(
   fixtures.revive = { raw };
 }
 const id = "ABCDDE12";
-let current;
+let current, raw;
 const projection = () => ({
   id,
   me: current.me,
@@ -50,20 +51,29 @@ await page.addInitScript((id) => {
   };
 }, id);
 await page.route(`**/api/rooms/${id}**`, (route) =>
-  route.fulfill({ json: projection() }),
+  route.fulfill({
+    json: route.request().url().endsWith("/movement-preview")
+      ? planMovement(
+          raw,
+          current.me,
+          route.request().postDataJSON().movementRoute,
+        ).preview
+      : projection(),
+  }),
 );
 try {
   for (const [kind, f] of Object.entries(fixtures)) {
     const p =
       f.raw.pending[0]?.p ?? (f.raw.phase === "over" ? 0 : f.raw.current);
-    current = viewFor(f.raw, p);
+    raw = f.raw;
+    current = viewFor(raw, p);
     for (const size of [
       { width: 1512, height: 982 },
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(size);
       await page.goto(`${base}/table/${id}`);
-      await page.locator(".command-live").waitFor();
+      await page.locator(".command-live, .slingshot-planner").waitFor();
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
         size.width,

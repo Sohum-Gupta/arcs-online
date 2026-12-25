@@ -416,3 +416,39 @@ PROPOSED-CHANGES.md on the following points:
   retained face down; no card is exposed or shuffled during migration.
 - Existing timer limits and elapsed time survive migration. Legacy clients
   can still submit the previous `seconds` timer setting.
+
+---
+
+## December 2026: second review
+
+A review of everything added on 16 and 17 October (chat, replay, animations,
+the camera, slingshot routes, player AI). The rules engine came out clean:
+about 140 crowded games were played with every state checked, and no rule
+error was found. These problems were found and fixed.
+
+**Server**
+
+- One malformed or oversized socket message could stop the whole server,
+  without a seat or a table. It now only closes that connection.
+- When a player AI had stopped with an error, an expired automatic timer was
+  ignored and the table stayed stuck. The timer now finishes the turn.
+- A table could be created with a setup card for another number of players;
+  people could join it, but it could never start. It is now refused.
+- Libraries with known security problems were updated (vite, ws, qs, semver).
+
+**Screens**
+
+- The your-turn sound never played while the tab was in the background.
+- Chat could not send on a plain `http://` network address.
+- After the camera followed a move, or after an undo, the next targets could
+  be outside the picture. The map now returns to the full view.
+- Jumping to another replay position could leave the map on empty space.
+- Names and links in the played-card strip were cut off on laptops.
+- The slingshot planner had no margins and its buttons were cut off.
+- Small fits: five ambitions on short windows, the expanded map on phones.
+
+**Checks**
+
+- Six browser checks had fallen behind the interface and failed on a correct
+  game. They pass again, and the screen sweep now also catches cut-off text in
+  the card strip and covers the slingshot planner with real routes.

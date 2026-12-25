@@ -11,6 +11,7 @@ export default function useMapCamera(system, centers, slots, pieces) {
     suppress = useRef(false),
     tour = useRef(null),
     settled = useRef(null),
+    automatic = useRef(false),
     manualUntil = useRef(0);
   const cancelTour = () => {
     clearTimeout(tour.current);
@@ -28,6 +29,7 @@ export default function useMapCamera(system, centers, slots, pieces) {
     clearTimeout(settled.current);
     cancelAnimationFrame(animation.current);
     goal.current = current.current;
+    automatic.current = false;
     manualUntil.current = performance.now() + 1500;
   };
   const direct = (next) => {
@@ -80,6 +82,7 @@ export default function useMapCamera(system, centers, slots, pieces) {
     const ids = [
       ...new Set(effects.flatMap((e) => [e.from, e.system]).filter(Boolean)),
     ];
+    automatic.current = true;
     frame(ids, false, 650);
     const destination = effects.find((e) => e.kind === "move")?.system;
     if (destination && ids.length > 1)
@@ -94,9 +97,25 @@ export default function useMapCamera(system, centers, slots, pieces) {
     takeControl();
     move({ x: 1264, y: 888, z: 1 }, 650);
   };
+  // Following an action can leave the next choices outside the picture. Go back
+  // to the whole map then, unless the player has framed the view themselves.
+  const keepInView = (ids) => {
+    const { x, y, z } = goal.current;
+    if (!automatic.current || z <= 1) return;
+    const hidden = ids.some((id) => {
+      const [a, b] = centers[id] ?? [x, y];
+      return Math.abs(a - x) > 1264 / z - 90 || Math.abs(b - y) > 888 / z - 60;
+    });
+    if (!hidden) return;
+    cancelTour();
+    automatic.current = false;
+    move({ x: 1264, y: 888, z: 1 }, 650);
+  };
   useEffect(() => {
-    if (system && performance.now() >= manualUntil.current)
+    if (system && performance.now() >= manualUntil.current) {
+      automatic.current = true;
       frame([system], true, 750);
+    }
   }, [system]);
   useEffect(
     () => () => {
@@ -173,6 +192,7 @@ export default function useMapCamera(system, centers, slots, pieces) {
     focus,
     frameSystems,
     follow,
+    keepInView,
     cancelTour,
     viewBox: `${camera.x - 1264 / camera.z} ${camera.y - 888 / camera.z} ${2528 / camera.z} ${1776 / camera.z}`,
   };

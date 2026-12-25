@@ -40,9 +40,23 @@ test("persisted timeout runs without browsers, journals automatic moves, and sto
     ["AUTO", "auto"],
     ["OVERTIME", "overtime"],
     ["PAUSE", "pause"],
+    // A player AI that stopped with an error must not hold up the table; one
+    // that is still thinking keeps its turn.
+    ["AIERROR", "auto"],
+    ["AITHINKS", "auto"],
   ]) {
     const copy = structuredClone(room);
     copy.clock.config.expiry = expiry;
+    if (id.startsWith("AI"))
+      copy.seatAI = {
+        [game.current]: {
+          enabled: true,
+          epoch: 1,
+          status: id === "AIERROR" ? "error" : "thinking",
+          decisions: 600,
+          profile: {},
+        },
+      };
     db.prepare("INSERT INTO rooms VALUES(?,?,?,?,?)").run(
       id,
       hash,
@@ -89,6 +103,8 @@ test("persisted timeout runs without browsers, journals automatic moves, and sto
   for (let i = 0; i < 100 && saved("AUTO").game.revision === game.revision; i++)
     await delay(50);
   assert.ok(saved("AUTO").game.revision > game.revision, output);
+  assert.ok(saved("AIERROR").game.revision > game.revision, output);
+  assert.equal(saved("AITHINKS").game.revision, game.revision, output);
   await stop();
   output = "";
   await start(); // Finish an already-started automatic turn after a restart.

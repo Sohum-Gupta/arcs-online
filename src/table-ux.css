@@ -358,7 +358,6 @@ body {
   line-height: 1.2;
 }
 .played-response button {
-  height: 36px;
   padding: 0;
   flex-shrink: 0;
 }

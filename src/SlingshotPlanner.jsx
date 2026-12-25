@@ -131,7 +131,10 @@ export default function SlingshotPlanner({
   const blocked = busy || room.clock?.blocked,
     originIds = game.decision.form?.options?.map((p) => p.id) ?? plan.ships;
   return (
-    <section className="slingshot-planner" aria-label="Slingshot route planner">
+    <section
+      className="command-live slingshot-planner"
+      aria-label="Slingshot route planner"
+    >
       <span className="eyebrow">FLEET MOVEMENT · CATAPULT</span>
       <h2>Plot your slingshot</h2>
       <TurnStages game={game} />

@@ -612,3 +612,10 @@ kbd {
 .replay-action-cards button:hover img {
   transform: scale(1.08);
 }
+
+.replay-board-grid .shared-chapter {
+  flex-wrap: wrap;
+}
+.replay-board-grid .shared-chapter > * {
+  white-space: nowrap;
+}

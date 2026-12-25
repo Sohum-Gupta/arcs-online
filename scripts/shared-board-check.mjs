@@ -62,7 +62,8 @@ try {
     const board = page.getByRole("complementary", {
       name: "Shared game board",
     });
-    await expect(page.locator(".round-card .zero-marker")).toBeVisible();
+    await expect(page.locator(".lead-declaration")).toBeVisible();
+    await expect(page.locator(".round-seat.is-lead")).toContainText("→ 0");
     await expect(page.locator(".resource-bank")).toBeVisible();
     await expect(page.locator(".deck-count")).toBeVisible();
     await expect(board.locator(".shared-ambition")).toHaveCount(5);

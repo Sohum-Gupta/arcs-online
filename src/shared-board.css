@@ -509,6 +509,12 @@
     margin: 5px 0;
   }
 }
+@container tableboard (max-height: 330px) {
+  .shared-ambition {
+    min-height: 30px;
+    padding: 1px 5px;
+  }
+}
 @container tableboard (max-height: 270px) {
   .shared-board {
     position: relative;

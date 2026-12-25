@@ -481,6 +481,10 @@
   border-left: 2px solid #ca795f;
   pointer-events: none;
 }
+/* The supply strip shares the top edge of the expanded map. */
+.expanded-board .map-focus-caption {
+  top: 80px;
+}
 .map-choice-tray {
   position: absolute;
   right: 12px;

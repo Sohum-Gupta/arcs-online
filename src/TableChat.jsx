@@ -352,7 +352,11 @@ export default function TableChat({
       !clientId.current ||
       previousDraft.current !== `${channelKey}:${thread}:${text}`
     )
-      clientId.current = crypto.randomUUID();
+      // randomUUID is missing on plain http pages, such as a home network address.
+      clientId.current = Array.from(
+        crypto.getRandomValues(new Uint8Array(16)),
+        (n) => n.toString(16).padStart(2, "0"),
+      ).join("");
     previousDraft.current = `${channelKey}:${thread}:${text}`;
     setBusy(true);
     setError("");

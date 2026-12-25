@@ -305,7 +305,7 @@ try {
   await page
     .locator(".court-slot")
     .nth(influence.index)
-    .locator(".court-card")
+    .locator(".court-action")
     .click();
   assert.equal(room.game.court[influence.index].agents[1], agents + 1);
   await page.setViewportSize({ width: 390, height: 844 });
